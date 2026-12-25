@@ -7,18 +7,28 @@
   <title>My Messenger</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="icons/logo.svg">
+  <style>[hidden] { display: none !important; }</style>
 </head>
 <body>
   <main class="card">
-    <img src="icons/logo.svg" alt="MM" class="logo" width="96" height="96">
+    <img src="icons/logo.svg" alt="MM" class="logo">
     <h1>My Messenger</h1>
-    <p>Общайтесь с близкими</p>
-    <form>
-      <input type="email" placeholder="Email" autocomplete="email">
-      <input type="password" placeholder="Пароль" autocomplete="current-password">
-      <button type="button">Войти</button>
-    </form>
-    <small>Вход заработает после подключения Firebase</small>
+    <section id="login">
+      <p>Общайтесь с близкими</p>
+      <form id="form">
+        <input id="name" placeholder="Имя (только для регистрации)" maxlength="40">
+        <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+        <input id="password" type="password" placeholder="Пароль (от 6 символов)" required>
+        <button type="submit">Войти</button>
+        <button type="button" id="register">Зарегистрироваться</button>
+      </form>
+      <small id="message"></small>
+    </section>
+    <section id="home" hidden>
+      <p id="hello">Загрузка...</p>
+      <button id="logout">Выйти</button>
+    </section>
   </main>
+  <script type="module" src="js/auth.js"></script>
 </body>
 </html>
