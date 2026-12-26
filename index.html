@@ -8,7 +8,16 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="icons/logo.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <style>[hidden] { display: none !important; }</style>
+  <style>
+    [hidden] { display: none !important; }
+    .chatting .logo, .chatting h1, .chatting #hello, .chatting #logout { display: none; }
+    #users { display: grid; gap: 8px; margin: 12px 0; }
+    #messages { height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .bubble { align-self: flex-start; max-width: 80%; padding: 10px 14px; border-radius: 16px; background: #2a1650; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .bubble.mine { align-self: flex-end; background: #7c3aed; }
+    #send { grid-template-columns: 1fr auto; }
+    #send button { width: auto; }
+  </style>
 </head>
 <body>
   <main class="card">
@@ -27,9 +36,23 @@
     </section>
     <section id="home" hidden>
       <p id="hello">Загрузка...</p>
+      <div id="people">
+        <input id="search" placeholder="Поиск по имени">
+        <div id="users"></div>
+      </div>
+      <div id="chat" hidden>
+        <button id="back">← Назад</button>
+        <p id="chatName"></p>
+        <div id="messages"></div>
+        <form id="send">
+          <input id="text" placeholder="Сообщение" maxlength="2000" autocomplete="off">
+          <button type="submit">➤</button>
+        </form>
+      </div>
       <button id="logout">Выйти</button>
     </section>
   </main>
   <script type="module" src="js/auth.js"></script>
+  <script type="module" src="js/chats.js"></script>
 </body>
 </html>
