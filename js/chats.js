@@ -120,3 +120,6 @@ onAuthStateChanged(auth, user => {
   $("search").value = "";
   if (user) watchChats(user.uid);
 });
+import { show } from "./safety.js";
+const openWithoutSafety = openChat;
+openChat = (uid, name) => { openWithoutSafety(uid, name); show(uid); };
