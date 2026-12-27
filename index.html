@@ -1,58 +1,114 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#12071f">
-  <title>My Messenger</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="icon" href="icons/logo.svg">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <style>
-    [hidden] { display: none !important; }
-    .chatting .logo, .chatting h1, .chatting #hello, .chatting #logout { display: none; }
-    #users { display: grid; gap: 8px; margin: 12px 0; }
-    #messages { height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
-    .bubble { align-self: flex-start; max-width: 80%; padding: 10px 14px; border-radius: 16px; background: #2a1650; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .bubble.mine { align-self: flex-end; background: #7c3aed; }
-    #send { grid-template-columns: 1fr auto; }
-    #send button { width: auto; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070514">
+<title>My Messenger</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="icons/mm-final.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+[hidden]{display:none!important}
+body{display:block;padding:0;background:#070514}
+.card{max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 0 0;text-align:left}
+p{margin:0}
+button{cursor:pointer}
+#login{padding:48px 24px;text-align:center}
+#login img{width:112px;height:112px;border-radius:28px;box-shadow:0 0 60px #5b2bff66}
+h1{margin:20px 0 6px}
+#login p{margin-bottom:28px}
+#toggle,#back,#more{background:none;width:auto;color:#a99cff}
+#register,#name{display:none}
+.reg #register,.reg #name{display:block}
+.reg #enter{display:none}
+.title{padding:16px 20px;font-size:28px;font-weight:700}
+#home{padding-bottom:90px}
+#search{width:calc(100% - 32px);margin:0 16px}
+#people>div:first-child,#users{display:grid;gap:0;margin:0}
+#people>div:first-child button,#users button{position:relative;min-height:72px;padding:10px 16px 10px 82px;text-align:left;background:none;border-radius:0;border-bottom:1px solid #1b1540;font-weight:500;overflow:hidden;text-overflow:ellipsis;color:#f5f3ff}
+button[data-a]::before{content:attr(data-a);position:absolute;left:16px;top:10px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:22px;color:#fff;background:linear-gradient(135deg,#2ea8ff,#9b35ff)}
+#users{color:#8f85bd}
+.tab-chats #search,.tab-chats #users,.tab-find #people>div:first-child{display:none!important}
+#settings{display:none;padding:0 16px;text-align:center}
+.tab-set #people{display:none}
+.tab-set #settings{display:grid;gap:12px}
+#hello{padding:24px 0;font-size:20px}
+#logout{background:#1b1233;color:#ff7d9c}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0d0a22;border-top:1px solid #1b1540;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border-radius:0;color:#7d74a8;font-size:13px;padding:14px 0}
+.tab-chats [data-tab=chats],.tab-find [data-tab=find],.tab-set [data-tab=set]{color:#7aa8ff}
+.chatting nav,.chatting .title{display:none}
+.chatting #home{padding:0}
+#chat{position:fixed;inset:0;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:radial-gradient(circle at top,#17104a,#070514 70%);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;background:#0d0a22;border-bottom:1px solid #1b1540;padding:6px}
+#chatName{flex:1;font-weight:700;color:#fff;margin:0}
+#back,#more{font-size:24px;padding:8px 14px}
+#chat>div:not(#messages){display:none!important;padding:0 8px}
+#chat.menu>div:not(#messages){display:flex!important}
+#messages{flex:1;height:auto;margin:0;padding:12px}
+.bubble{background:#1b1540;border-radius:18px 18px 18px 4px;max-width:80%;align-self:flex-start;padding:9px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble.mine{align-self:flex-end;background:linear-gradient(135deg,#2f6bff,#8b35f0);border-radius:18px 18px 4px 18px}
+#messages{display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+#send{display:flex;gap:8px;margin:0;padding:8px}
+#send button{width:52px;border-radius:50%}
+#text{border-radius:26px}
+.wait #login{display:none!important}
+.seg{display:flex;background:#130f2e;border-radius:14px;padding:4px;margin-bottom:16px}
+.seg button{background:none;color:#7d74a8;padding:10px}
+.seg button.on{background:#2a2060;color:#fff}
+.pic::before{background-image:var(--img)!important;background-size:cover!important;color:transparent!important}
+#chatName[data-a]::before,#myAva::before{content:attr(data-a);display:inline-grid;place-items:center;border-radius:50%;vertical-align:middle;color:#fff;background:linear-gradient(135deg,#2ea8ff,#9b35ff)}
+#chatName::before{width:40px;height:40px;margin-right:10px}
+#myAva::before{width:112px;height:112px;font-size:44px;margin-top:8px}
+</style>
 </head>
-<body>
-  <main class="card">
-    <img src="icons/logo.svg" alt="MM" class="logo">
+<body class="tab-chats wait">
+<main class="card">
+  <section id="login">
+    <img src="icons/mm-final.png" alt="My Messenger">
     <h1>My Messenger</h1>
-    <section id="login">
-      <p>Общайтесь с близкими</p>
-      <form id="form">
-        <input id="name" placeholder="Имя (только для регистрации)" maxlength="40">
-        <input id="email" type="email" placeholder="Email" autocomplete="email" required>
-        <input id="password" type="password" placeholder="Пароль (от 6 символов)" required>
-        <button type="submit">Войти</button>
-        <button type="button" id="register">Зарегистрироваться</button>
-      </form>
-      <small id="message"></small>
-    </section>
-    <section id="home" hidden>
+    <p>Общайтесь с близкими</p>
+    <div class="seg"><button type="button" id="tabIn" class="on">Вход</button><button type="button" id="tabUp">Регистрация</button></div>
+    <form id="form">
+      <input id="name" placeholder="Ваше имя" maxlength="40">
+      <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+      <input id="password" type="password" placeholder="Пароль (от 6 символов)" required>
+      <button type="submit" id="enter">Войти</button>
+      <button type="button" id="register">Создать аккаунт</button>
+    </form>
+    <small id="message"></small>
+  </section>
+  <section id="home" hidden>
+    <div class="title" id="title">Чаты</div>
+    <div id="people">
+      <input id="search" placeholder="Поиск по имени">
+      <div id="users"></div>
+    </div>
+    <div id="settings">
+      <div id="myAva"></div>
       <p id="hello">Загрузка...</p>
-      <div id="people">
-        <input id="search" placeholder="Поиск по имени">
-        <div id="users"></div>
-      </div>
-      <div id="chat" hidden>
-        <button id="back">← Назад</button>
-        <p id="chatName"></p>
-        <div id="messages"></div>
-        <form id="send">
-          <input id="text" placeholder="Сообщение" maxlength="2000" autocomplete="off">
-          <button type="submit">➤</button>
-        </form>
-      </div>
-      <button id="logout">Выйти</button>
-    </section>
-  </main>
-  <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/chats.js"></script>
+      <button id="photo">Изменить фото</button>
+      <input id="file" type="file" accept="image/*" hidden>
+      <button id="rename">Изменить имя</button>
+      <button id="logout">Выйти из аккаунта</button>
+    </div>
+    <div id="chat" hidden>
+      <header><button id="back" aria-label="Назад">‹</button><p id="chatName"></p><button id="more" aria-label="Меню">⋮</button></header>
+      <div id="messages"></div>
+      <form id="send">
+        <input id="text" placeholder="Сообщение" maxlength="2000" autocomplete="off">
+        <button type="submit" aria-label="Отправить">➤</button>
+      </form>
+    </div>
+    <nav>
+      <button data-tab="find">👤<br>Контакты</button>
+      <button data-tab="chats">💬<br>Чаты</button>
+      <button data-tab="set">⚙️<br>Настройки</button>
+    </nav>
+  </section>
+</main>
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
