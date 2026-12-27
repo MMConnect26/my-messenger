@@ -8,6 +8,29 @@ const $ = id => document.getElementById(id);
 const body = document.body;
 let chatId = null, stop = null, stopList = null, searchNumber = 0, listNumber = 0;
 const names = {}, avatars = {};
+let stopSeen = null, timer = null;
+const clock = d => d.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" });
+function beat() {
+  const user = auth.currentUser;
+  if (user && document.visibilityState === "visible")
+    setDoc(doc(db, "presence", user.uid), { seen: serverTimestamp() }).catch(() => {});
+}
+setInterval(beat, 60000);
+document.addEventListener("visibilitychange", beat);
+function watchSeen(uid) {
+  const label = document.createElement("small");
+  label.style.cssText = "margin-left:8px;font-weight:400;color:#8f85bd";
+  $("chatName").append(label);
+  let seen = null;
+  const draw = () => {
+    if (!seen) return label.textContent = "";
+    if (Date.now() - seen < 150000) return label.textContent = "в сети";
+    const today = seen.toDateString() === new Date().toDateString();
+    label.textContent = "был(а) " + (today ? "в " + clock(seen) : seen.toLocaleDateString("ru"));
+  };
+  stopSeen = onSnapshot(doc(db, "presence", uid), s => { seen = s.data()?.seen?.toDate() || null; draw(); }, () => {});
+  timer = setInterval(draw, 30000);
+}
 const list = document.createElement("div");
 $("people").prepend(list);
 
@@ -75,14 +98,22 @@ function openChat(uid, name) {
       const bubble = document.createElement("div");
       bubble.textContent = m.data().text;
       bubble.className = m.data().from === auth.currentUser.uid ? "bubble mine" : "bubble";
+      const time = document.createElement("small");
+      time.textContent = m.data().createdAt ? clock(m.data().createdAt.toDate()) : "…";
+      time.style.cssText = "display:block;text-align:right;font-size:11px;color:#cfc8f5";
+      bubble.append(time);
       return bubble;
     }));
     $("messages").scrollTop = $("messages").scrollHeight;
   }, e => $("messages").textContent = "Ошибка: " + e.code);
   show(uid);
+  watchSeen(uid);
 }
 function closeChat() {
   stop?.();
+  stopSeen?.();
+  stopSeen = null;
+  clearInterval(timer);
   stop = chatId = null;
   $("messages").replaceChildren();
   $("text").value = "";
@@ -164,5 +195,5 @@ onAuthStateChanged(auth, user => {
   $("users").replaceChildren();
   $("search").value = "";
   tab("chats");
-  if (user) watchChats(user.uid);
+  if (user) { watchChats(user.uid); beat(); }
 });
