@@ -31,6 +31,59 @@ function watchSeen(uid) {
   stopSeen = onSnapshot(doc(db, "presence", uid), s => { seen = s.data()?.seen?.toDate() || null; draw(); }, () => {});
   timer = setInterval(draw, 30000);
 }
+const photos = {};
+const JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+function showPhoto(bubble, chat, id) {
+  const image = document.createElement("img");
+  image.alt = "Фото";
+  image.style.cssText = "display:block;width:220px;max-width:100%;border-radius:12px";
+  image.onload = () => $("messages").scrollTop = $("messages").scrollHeight;
+  photos[id] ??= getDoc(doc(db, "chats", chat, "photos", id)).then(s => s.data().data);
+  photos[id].then(data => {
+    if (JPEG.test(data)) { image.src = data; bubble.firstChild.replaceWith(image); }
+  }).catch(() => delete photos[id]);
+}
+const clip = document.createElement("button");
+clip.type = "button";
+clip.textContent = "📎";
+clip.setAttribute("aria-label", "Отправить фото");
+const picker = document.createElement("input");
+picker.type = "file";
+picker.accept = "image/*";
+picker.hidden = true;
+$("text").before(clip, picker);
+clip.onclick = () => picker.click();
+picker.onchange = async () => {
+  const file = picker.files[0], chat = chatId;
+  picker.value = "";
+  if (!file || !chat) return;
+  clip.disabled = true;
+  try {
+    const source = new Image();
+    source.src = URL.createObjectURL(file);
+    await source.decode();
+    const canvas = document.createElement("canvas");
+    let size = 1280, data;
+    do {
+      const k = Math.min(1, size / Math.max(source.width, source.height));
+      canvas.width = Math.round(source.width * k);
+      canvas.height = Math.round(source.height * k);
+      canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+      data = canvas.toDataURL("image/jpeg", 0.7);
+      size *= 0.75;
+    } while (data.length > 600000);
+    URL.revokeObjectURL(source.src);
+    const me = auth.currentUser.uid;
+    const id = "p_" + doc(collection(db, "chats", chat, "messages")).id;
+    photos[id] = Promise.resolve(data);
+    const batch = writeBatch(db);
+    batch.set(doc(db, "chats", chat, "photos", id), { data });
+    batch.set(doc(db, "chats", chat, "messages", id), { from: me, text: "📷 Фото", createdAt: serverTimestamp() });
+    batch.set(doc(db, "chats", chat), { members: chat.split("_"), lastText: "📷 Фото", lastFrom: me, updatedAt: serverTimestamp() });
+    await batch.commit();
+  } catch (e) { alert("Фото не отправлено: " + (e.code || e.message)); }
+  clip.disabled = false;
+};
 const list = document.createElement("div");
 $("people").prepend(list);
 
@@ -102,6 +155,7 @@ function openChat(uid, name) {
       time.textContent = m.data().createdAt ? clock(m.data().createdAt.toDate()) : "…";
       time.style.cssText = "display:block;text-align:right;font-size:11px;color:#cfc8f5";
       bubble.append(time);
+      if (m.id.startsWith("p_")) showPhoto(bubble, chatId, m.id);
       return bubble;
     }));
     $("messages").scrollTop = $("messages").scrollHeight;
