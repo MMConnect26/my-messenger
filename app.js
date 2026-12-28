@@ -1,22 +1,11 @@
-import { auth, db } from "./js/firebase-config.js";
-import { show } from "./js/safety.js";
-import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-import { collection, doc, query, where, orderBy, startAt, endAt, limit, limitToLast, getDoc, getDocs, setDoc, updateDoc, writeBatch, onSnapshot, serverTimestamp }
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+import { getFirestore, deleteDoc, addDoc, collection, doc, query, where, orderBy, startAt, endAt, limit, limitToLast, getDoc, getDocs, setDoc, updateDoc, writeBatch, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
+const app = initializeApp({ apiKey: "AIzaSyBJ1HzJY9MFNtpYRNprAbY9vSLSQrLCKzw", authDomain: "my-messenger-d8eb0.firebaseapp.com", projectId: "my-messenger-d8eb0", storageBucket: "my-messenger-d8eb0.firebasestorage.app", messagingSenderId: "505575839181", appId: "1:505575839181:web:e7073b65b30d29e5136084" });
+const auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
-const VERIFIED_UID = "yGXWj12XnkaeHhFUYhasGfUIvgX2";
-
-function addVerifiedBadge(el, uid) {
-  el.querySelector(".verified-badge")?.remove();
-  if (uid !== VERIFIED_UID) return;
-
-  const badge = document.createElement("span");
-  badge.className = "verified-badge";
-  badge.textContent = "✓";
-  badge.title = "Подтверждённый аккаунт";
-  el.append(badge);
-}
 const body = document.body;
 let chatId = null, stop = null, stopList = null, searchNumber = 0, listNumber = 0;
 const names = {}, avatars = {};
@@ -110,9 +99,25 @@ $("people").prepend(list);
 function avatar(uid) {
   return avatars[uid] ??= getDoc(doc(db, "avatars", uid)).then(s => s.data()?.data || "").catch(() => "");
 }
+let owner;
+const style = document.createElement("style");
+style.textContent = '.vip::after{content:"✓";display:inline-grid;place-items:center;width:17px;height:17px;margin-left:6px;border-radius:50%;background:#2ea8ff;color:#fff;font:700 11px/1 sans-serif;vertical-align:middle}';
+document.head.append(style);
+async function badge(el, uid) {
+  owner ??= getDoc(doc(db, "handles", "338892360")).then(s => s.data()?.uid).catch(() => { owner = null; });
+  if (await owner !== uid || el.dataset.uid !== uid) return;
+  if (el.id === "myAva") return $("hello").classList.add("vip");
+  if (el.id !== "chatName") return el.querySelector("b")?.classList.add("vip");
+  if (el.querySelector(".vip")) return;
+  const mark = document.createElement("span");
+  mark.className = "vip";
+  el.firstChild.after(mark);
+}
 async function paint(el, uid, name) {
   el.dataset.a = [...name][0]?.toUpperCase() || "?";
   el.dataset.uid = uid;
+  if (el.id === "myAva") $("hello").classList.remove("vip");
+  badge(el, uid);
   el.classList.remove("pic");
   const url = await avatar(uid);
   if (el.dataset.uid === uid && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(url)) {
@@ -321,3 +326,61 @@ onAuthStateChanged(auth, user => {
   tab("chats");
   if (user) { watchChats(user.uid); beat(); }
 });
+
+// вход и регистрация
+let newName = "";
+const errors = { "auth/email-already-in-use": "Этот email уже зарегистрирован", "auth/invalid-email": "Неверный email", "auth/weak-password": "Пароль: минимум 6 символов", "auth/invalid-credential": "Неверный email или пароль", "auth/admin-restricted-operation": "Регистрация сейчас закрыта" };
+const fail = e => $("message").textContent = errors[e.code] || "Ошибка: " + (e.code || e.message);
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); } catch (x) { fail(x); }
+});
+$("register").onclick = async () => {
+  newName = $("name").value.trim();
+  if (!newName) return $("message").textContent = "Напишите имя";
+  try { await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); } catch (x) { fail(x); }
+};
+$("logout").onclick = () => signOut(auth);
+onAuthStateChanged(auth, async user => {
+  $("login").hidden = !!user;
+  $("home").hidden = !user;
+  if (!user) return;
+  try {
+    const ref = doc(db, "users", user.uid);
+    let name = (await getDoc(ref)).data()?.name;
+    if (!name) {
+      name = (newName || user.displayName || "Пользователь").slice(0, 40);
+      await setDoc(ref, { name, nameLower: name.toLowerCase(), createdAt: serverTimestamp() });
+    }
+    if (user.displayName !== name) await updateProfile(user, { displayName: name });
+    $("hello").textContent = "Привет, " + name + "!";
+  } catch (x) { $("hello").textContent = "Ошибка базы: " + x.code; }
+});
+
+// блокировка и жалобы
+let peer = null, blocked = false;
+const box = document.createElement("div");
+box.style.cssText = "display:flex;gap:8px;margin-top:8px";
+const blockButton = document.createElement("button"), reportButton = document.createElement("button");
+reportButton.textContent = "Пожаловаться";
+box.append(blockButton, reportButton);
+$("messages").before(box);
+const blockRef = uid => doc(db, "users", auth.currentUser.uid, "blocked", uid);
+const label = () => blockButton.textContent = blocked ? "Разблокировать" : "Заблокировать";
+async function show(uid) {
+  peer = uid; blocked = false; label();
+  try { const snap = await getDoc(blockRef(uid)); if (peer === uid) { blocked = snap.exists(); label(); } } catch {}
+}
+blockButton.onclick = async () => {
+  try {
+    if (blocked) await deleteDoc(blockRef(peer));
+    else await setDoc(blockRef(peer), { createdAt: serverTimestamp() });
+    blocked = !blocked; label();
+  } catch (e) { alert("Ошибка: " + e.code); }
+};
+reportButton.onclick = async () => {
+  const reason = prompt("Что случилось?");
+  if (!reason) return;
+  try { await addDoc(collection(db, "reports"), { from: auth.currentUser.uid, about: peer, reason: reason.slice(0, 500), createdAt: serverTimestamp() }); alert("Жалоба отправлена"); }
+  catch (e) { alert("Ошибка: " + e.code); }
+};

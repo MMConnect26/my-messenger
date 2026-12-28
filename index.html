@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070514">
 <title>My Messenger</title>
-<link rel="stylesheet" href="css/style.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100dvh;font-family:-apple-system,Roboto,sans-serif;color:#f5f3ff;text-align:center}
+form{display:grid;gap:12px;margin-bottom:16px}
+input,button{width:100%;padding:15px 16px;font:inherit;font-size:16px;border-radius:14px;border:1px solid #4c2a85}
+input{background:#1d0f33;color:#f5f3ff}
+button{background:#7c3aed;color:#fff;border:0;font-weight:600}
+small{color:#8f7bb5}
+</style>
 <link rel="icon" href="icons/mm-final.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -76,23 +84,7 @@ header{display:flex;align-items:center;background:#0d0a22;border-bottom:1px soli
 .bubble.photo small{padding-right:8px}
 #people,#settings{animation:in .2s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
-</style>.verified-badge{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:18px;
-  height:18px;
-  margin-left:6px;
-  border-radius:50%;
-  background:#2589ff;
-  color:#fff;
-  font-size:13px;
-  font-weight:900;
-  line-height:1;
-  vertical-align:middle;
-  box-shadow:0 0 9px #2589ff77;
-  flex-shrink:0;
-}
+</style>
 </head>
 <body class="tab-chats wait">
 <main class="card">
@@ -141,7 +133,6 @@ header{display:flex;align-items:center;background:#0d0a22;border-bottom:1px soli
 </nav>
   </section>
 </main>
-<script type="module" src="js/auth.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
