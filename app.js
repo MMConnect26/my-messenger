@@ -36,6 +36,14 @@ const JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 function showPhoto(bubble, chat, id) {
   const image = document.createElement("img");
   image.alt = "Фото";
+  bubble.classList.add("photo");
+  image.onclick = () => {
+    const full = document.createElement("div");
+    full.style.cssText = "position:fixed;inset:0;z-index:9;background:#000 center/contain no-repeat";
+    full.style.backgroundImage = `url(${image.src})`;
+    full.onclick = () => full.remove();
+    document.body.append(full);
+  };
   image.style.cssText = "display:block;width:220px;max-width:100%;border-radius:12px";
   image.onload = () => $("messages").scrollTop = $("messages").scrollHeight;
   photos[id] ??= getDoc(doc(db, "chats", chat, "photos", id)).then(s => s.data().data);
@@ -100,14 +108,49 @@ async function paint(el, uid, name) {
     el.classList.add("pic");
   }
 }
-function userButton(uid, name, extra) {
+function userButton(uid, name, extra, time) {
   const button = document.createElement("button");
-  button.textContent = extra ? name + "\n" + extra : name;
-  button.style.whiteSpace = "pre-line";
+  for (const [tag, text] of [["b", name], ["small", extra], ["i", time]]) {
+    if (!text) continue;
+    const el = document.createElement(tag);
+    el.textContent = text;
+    button.append(el);
+  }
   button.onclick = () => openChat(uid, name);
   paint(button, uid, name);
   return button;
 }
+let myName = "";
+const dayLabel = d => {
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return days === 0 ? "Сегодня" : days === 1 ? "Вчера" : d.toLocaleDateString("ru", { day: "numeric", month: "long" });
+};
+async function loadHandles() {
+  const me = auth.currentUser.uid;
+  try {
+    const snap = await getDocs(query(collection(db, "handles"), where("uid", "==", me)));
+    let number = snap.docs.map(d => d.id).find(h => /^\d+$/.test(h));
+    myName = snap.docs.map(d => d.id).find(h => !/^\d+$/.test(h)) || "";
+    for (let n = 0; !number && n < 3; n++) {
+      const id = String(Math.floor(1e8 + Math.random() * 9e8));
+      try { await setDoc(doc(db, "handles", id), { uid: me }); number = id; } catch {}
+    }
+    $("handle").textContent = myName ? "@" + myName : "Придумать @имя";
+    $("uidRow").textContent = number ? "ID " + number : "ID пока недоступен";
+    $("uidRow").dataset.copy = number || "";
+  } catch (e) { $("handle").textContent = "Ошибка: " + e.code; }
+}
+$("handle").onclick = async () => {
+  const name = prompt("@имя: латинские буквы, цифры и _, от 4 до 20, первая буква")?.trim().replace(/^@/, "").toLowerCase();
+  if (!name || name === myName) return;
+  if (!/^[a-z][a-z0-9_]{3,19}$/.test(name)) return alert("Такое имя не подходит");
+  const batch = writeBatch(db);
+  batch.set(doc(db, "handles", name), { uid: auth.currentUser.uid });
+  if (myName) batch.delete(doc(db, "handles", myName));
+  try { await batch.commit(); } catch (e) { alert(e.code === "permission-denied" ? "Это имя занято" : "Ошибка: " + e.code); }
+  loadHandles();
+};
+$("uidRow").onclick = () => navigator.clipboard.writeText($("uidRow").dataset.copy).then(() => alert("ID скопирован"));
 async function getName(uid) {
   return names[uid] ||= (await getDoc(doc(db, "users", uid))).data()?.name || "Пользователь";
 }
@@ -119,7 +162,7 @@ function watchChats(me) {
     const chats = snap.docs.map(d => d.data()).sort((a, b) => time(b) - time(a));
     const buttons = await Promise.all(chats.map(async c => {
       const other = c.members.find(id => id !== me);
-      return userButton(other, await getName(other), (c.lastFrom === me ? "Вы: " : "") + c.lastText.slice(0, 30));
+      return userButton(other, await getName(other), (c.lastFrom === me ? "Вы: " : "") + c.lastText.slice(0, 30), c.updatedAt ? clock(c.updatedAt.toDate()) : "");
     }));
     if (number !== listNumber) return;
     list.replaceChildren(...buttons);
@@ -130,6 +173,13 @@ async function findUsers() {
   const number = ++searchNumber;
   const text = $("search").value.trim().toLowerCase();
   try {
+    if (/^(@[a-z0-9_]{4,20}|\d{9})$/.test(text)) {
+      const found = await getDoc(doc(db, "handles", text.replace("@", "")));
+      const id = found.data()?.uid;
+      const button = id && userButton(id, await getName(id), text);
+      if (number !== searchNumber) return;
+      return $("users").replaceChildren(button || "Никого не найдено");
+    }
     const snap = await getDocs(query(collection(db, "users"), orderBy("nameLower"), startAt(text), endAt(text + "\uf8ff"), limit(50)));
     if (number !== searchNumber) return;
     const buttons = snap.docs.filter(u => u.id !== auth.currentUser?.uid).map(u => userButton(u.id, u.data().name));
@@ -147,7 +197,8 @@ function openChat(uid, name) {
   paint($("chatName"), uid, name);
   const messages = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt"), limitToLast(100));
   stop = onSnapshot(messages, snap => {
-    $("messages").replaceChildren(...snap.docs.map(m => {
+    let day = "";
+    $("messages").replaceChildren(...snap.docs.flatMap(m => {
       const bubble = document.createElement("div");
       bubble.textContent = m.data().text;
       bubble.className = m.data().from === auth.currentUser.uid ? "bubble mine" : "bubble";
@@ -156,7 +207,13 @@ function openChat(uid, name) {
       time.style.cssText = "display:block;text-align:right;font-size:11px;color:#cfc8f5";
       bubble.append(time);
       if (m.id.startsWith("p_")) showPhoto(bubble, chatId, m.id);
-      return bubble;
+      const date = m.data().createdAt?.toDate() || new Date();
+      if (day === date.toDateString()) return bubble;
+      day = date.toDateString();
+      const mark = document.createElement("div");
+      mark.className = "day";
+      mark.textContent = dayLabel(date);
+      return [mark, bubble];
     }));
     $("messages").scrollTop = $("messages").scrollHeight;
   }, e => $("messages").textContent = "Ошибка: " + e.code);
@@ -182,6 +239,7 @@ function tab(name) {
   $("title").textContent = { chats: "Чаты", find: "Контакты", set: "Настройки" }[name];
   const user = auth.currentUser;
   if (user && name === "find") findUsers();
+  if (user && name === "set") loadHandles();
   if (user && name === "set") paint($("myAva"), user.uid, user.displayName || "?");
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => tab(b.dataset.tab));
