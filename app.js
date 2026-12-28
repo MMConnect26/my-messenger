@@ -101,7 +101,7 @@ function avatar(uid) {
 }
 let owner;
 const style = document.createElement("style");
-style.textContent = '.vip::after{content:"✓";display:inline-grid;place-items:center;width:17px;height:17px;margin-left:6px;border-radius:50%;background:#2ea8ff;color:#fff;font:700 11px/1 sans-serif;vertical-align:middle}';
+style.textContent = `.vip::after{content:"";display:inline-block;width:17px;height:17px;margin-left:6px;vertical-align:-2px;background:url("data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' viewBox=\\'0 0 20 20\\'%3E%3Ccircle cx=\\'10\\' cy=\\'10\\' r=\\'10\\' fill=\\'%232ea8ff\\'/%3E%3Cpath d=\\'M5.5 10.3l3 3 6-6.3\\' fill=\\'none\\' stroke=\\'white\\' stroke-width=\\'2.2\\' stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\'/%3E%3C/svg%3E") center/contain no-repeat}`;
 document.head.append(style);
 async function badge(el, uid) {
   owner ??= getDoc(doc(db, "handles", "338892360")).then(s => s.data()?.uid).catch(() => { owner = null; });
