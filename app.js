@@ -5,6 +5,18 @@ import { collection, doc, query, where, orderBy, startAt, endAt, limit, limitToL
   from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
+const VERIFIED_UID = "yGXWj12XnkaeHhFUYhasGfUIvgX2";
+
+function addVerifiedBadge(el, uid) {
+  el.querySelector(".verified-badge")?.remove();
+  if (uid !== VERIFIED_UID) return;
+
+  const badge = document.createElement("span");
+  badge.className = "verified-badge";
+  badge.textContent = "✓";
+  badge.title = "Подтверждённый аккаунт";
+  el.append(badge);
+}
 const body = document.body;
 let chatId = null, stop = null, stopList = null, searchNumber = 0, listNumber = 0;
 const names = {}, avatars = {};
