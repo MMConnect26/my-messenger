@@ -87,13 +87,18 @@ header{display:flex;align-items:center;background:#0d0a22;border-bottom:1px soli
 </style>
 </head>
 <body class="tab-chats wait">
+<script>
+function boom(t){document.body.classList.remove("wait");var m=document.getElementById("message");if(m)m.textContent="Ошибка сайта: "+t}
+addEventListener("error",function(e){boom(e.message)});
+addEventListener("unhandledrejection",function(e){boom(e.reason&&(e.reason.code||e.reason.message))});
+</script>
 <main class="card">
   <section id="login">
     <img src="icons/mm-final.png" alt="My Messenger">
     <h1>My Messenger</h1>
     <p>Общайтесь с близкими</p>
     <div class="seg"><button type="button" id="tabIn" class="on">Вход</button><button type="button" id="tabUp">Регистрация</button></div>
-    <form id="form">
+    <form id="form" onsubmit="return false">
       <input id="name" placeholder="Ваше имя" maxlength="40">
       <input id="email" type="email" placeholder="Email" autocomplete="email" required>
       <input id="password" type="password" placeholder="Пароль (от 6 символов)" required>
@@ -133,6 +138,6 @@ header{display:flex;align-items:center;background:#0d0a22;border-bottom:1px soli
 </nav>
   </section>
 </main>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2" onerror="boom('не загрузился app.js')"></script>
 </body>
 </html>
