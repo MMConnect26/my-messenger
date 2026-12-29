@@ -382,5 +382,40 @@ reportButton.onclick = async () => {
   const reason = prompt("Что случилось?");
   if (!reason) return;
   try { await addDoc(collection(db, "reports"), { from: auth.currentUser.uid, about: peer, reason: reason.slice(0, 500), createdAt: serverTimestamp() }); alert("Жалоба отправлена"); }
-  catch (e) { alert("Ошибка: " + e.code); }
+  catch (e) { alert("Ошибка: " + e.code); }// профиль человека
+$("chatName").style.cursor = "pointer";
+$("chatName").onclick = () => openProfile(peer);
+async function openProfile(uid) {
+  const page = document.createElement("div");
+  page.style.cssText = "position:fixed;inset:0;z-index:8;max-width:480px;margin:0 auto;overflow-y:auto;background:#070514;text-align:center;padding:calc(env(safe-area-inset-top) + 16px) 24px 24px";
+  const add = (tag, text, css) => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.style.cssText = css;
+    page.append(el);
+    return el;
+  };
+  const back = add("button", "‹ Назад", "background:none;width:auto;display:block;color:#a99cff");
+  back.onclick = () => page.remove();
+  const photo = add("div", "", "width:140px;height:140px;margin:24px auto 16px;border-radius:50%;display:grid;place-items:center;font-size:56px;background:linear-gradient(135deg,#2ea8ff,#9b35ff) center/cover");
+  const title = add("p", "", "font-size:24px;font-weight:700");
+  const name = document.createElement("b");
+  title.append(name);
+  const handle = add("p", "", "color:#7aa8ff;margin-top:8px");
+  const status = add("p", "", "color:#8f85bd;margin-top:8px");
+  document.body.append(page);
+  try {
+    name.textContent = await getName(uid);
+    photo.textContent = [...name.textContent][0].toUpperCase();
+    title.dataset.uid = uid;
+    badge(title, uid);
+    const url = await avatar(uid);
+    if (JPEG.test(url)) { photo.style.backgroundImage = `url(${url})`; photo.textContent = ""; }
+    const seen = (await getDoc(doc(db, "presence", uid))).data()?.seen?.toDate();
+    if (seen) status.textContent = Date.now() - seen < 150000 ? "в сети" : "был(а) " + seen.toLocaleDateString("ru") + " в " + clock(seen);
+    const found = await getDocs(query(collection(db, "handles"), where("uid", "==", uid)));
+    const nick = found.docs.map(d => d.id).find(h => !/^\d+$/.test(h));
+    if (nick) handle.textContent = "@" + nick;
+  } catch (e) { status.textContent = "Часть данных не загрузилась: " + e.code; }
+}
 };
